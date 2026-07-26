@@ -23,4 +23,10 @@ abstract class RideRepository {
 
   /// Saves the ride locally.
   Future<Result<void>> saveRide(Ride ride);
+
+  /// Retrieves all locally saved rides.
+  Future<Result<List<Ride>>> getRideHistory();
+
+  /// Deletes a ride from local storage.
+  Future<Result<void>> deleteRide(String id);
 }

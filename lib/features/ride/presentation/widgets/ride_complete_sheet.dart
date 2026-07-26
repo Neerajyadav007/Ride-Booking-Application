@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../core/theme/ride_flow_tokens.dart';
 import '../providers/ride_provider.dart';
 
@@ -121,18 +122,12 @@ class RideCompleteSheet extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.space5),
           
-          ElevatedButton(
+          AppButton(
+            text: 'Continue to payment',
             onPressed: () {
               // Navigate to payment screen
               context.go('/payment');
             },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.onPrimary,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.buttonPill)),
-            ),
-            child: Text('Continue to payment', style: AppTypography.button),
           ),
         ],
       ),

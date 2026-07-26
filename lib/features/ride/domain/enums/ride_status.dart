@@ -14,6 +14,9 @@ enum RideStatus {
   /// Driver is very close to pickup location.
   arriving,
 
+  /// Driver arrived at pickup location, waiting for OTP.
+  arrived,
+
   /// Driver arrived, user picked up, ride in progress.
   started,
 

@@ -96,7 +96,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(homeViewModelProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final tokens = Theme.of(context).extension<RideFlowTokens>()!;
     final user = ref.watch(authProvider);
@@ -108,9 +107,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         children: [
           // ─── Map (full screen background) ───────────────────────────
           Positioned.fill(
-            child: SimulatedMapWidget(
-              pickup: state.pickup,
-              destination: state.destination,
+            child: Consumer(
+              builder: (context, ref, _) {
+                final pickup = ref.watch(homeViewModelProvider.select((s) => s.pickup));
+                final destination = ref.watch(homeViewModelProvider.select((s) => s.destination));
+                return SimulatedMapWidget(
+                  pickup: pickup,
+                  destination: destination,
+                );
+              },
             ),
           ),
 
@@ -166,27 +171,57 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                     const SizedBox(width: AppSpacing.space3),
 
-                    // ── Profile avatar ────────────────────────────────
-                    Semantics(
-                      button: true,
-                      label: 'Profile',
-                      onTapHint: 'Open profile settings',
-                      child: GestureDetector(
-                        onTap: () => context.push(RoutePaths.profile),
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            shape: BoxShape.circle,
-                            boxShadow: tokens.fabShadow,
+                    // ── History Button ────────────────────────────────
+                    Tooltip(
+                      message: 'Ride History',
+                      child: Semantics(
+                        button: true,
+                        label: 'Ride History',
+                        onTapHint: 'View past rides',
+                        child: GestureDetector(
+                          onTap: () => context.push('/history'),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight,
+                              shape: BoxShape.circle,
+                              boxShadow: tokens.cardShadow,
+                            ),
+                            child: Icon(
+                              Icons.history_rounded,
+                              color: AppColors.primary,
+                            ),
                           ),
-                          child: Center(
-                            child: Text(
-                              _initials(user?.name ?? 'R'),
-                              style: AppTypography.subtitle.copyWith(
-                                color: AppColors.onPrimary,
-                                fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.space3),
+
+                    // ── Profile avatar ────────────────────────────────
+                    Tooltip(
+                      message: 'Profile',
+                      child: Semantics(
+                        button: true,
+                        label: 'Profile',
+                        onTapHint: 'Open profile settings',
+                        child: GestureDetector(
+                          onTap: () => context.push(RoutePaths.profile),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                              boxShadow: tokens.fabShadow,
+                            ),
+                            child: Center(
+                              child: Text(
+                                _initials(user?.name ?? 'R'),
+                                style: AppTypography.subtitle.copyWith(
+                                  color: AppColors.onPrimary,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
@@ -200,17 +235,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ),
 
           // ─── Error banner ───────────────────────────────────────────
-          if (state.errorMessage != null)
-            Positioned(
-              top: kToolbarHeight + MediaQuery.of(context).padding.top + 8,
-              left: AppSpacing.space4,
-              right: AppSpacing.space4,
-              child: _ErrorBanner(
-                message: state.errorMessage!,
-                onDismiss: () =>
-                    ref.read(homeViewModelProvider.notifier).clearError(),
-              ),
-            ),
+          Consumer(
+            builder: (context, ref, _) {
+              final errorMessage = ref.watch(homeViewModelProvider.select((s) => s.errorMessage));
+              if (errorMessage == null) return const SizedBox.shrink();
+              return Positioned(
+                top: kToolbarHeight + MediaQuery.of(context).padding.top + 8,
+                left: AppSpacing.space4,
+                right: AppSpacing.space4,
+                child: _ErrorBanner(
+                  message: errorMessage,
+                  onDismiss: () =>
+                      ref.read(homeViewModelProvider.notifier).clearError(),
+                ),
+              );
+            },
+          ),
 
           // ─── Bottom draggable sheet ─────────────────────────────────
           SlideTransition(
@@ -218,30 +258,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               begin: const Offset(0, 1),
               end: Offset.zero,
             ).animate(_sheetAnim),
-            child: DraggableScrollableSheet(
-              controller: _draggableController,
-              initialChildSize: 0.48,
-              minChildSize: 0.18,
-              maxChildSize: 0.88,
-              snap: true,
-              snapSizes: const [0.18, 0.48, 0.88],
-              builder: (context, scrollController) {
-                return Container(
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.surfaceDark
-                        : AppColors.surfaceLight,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(AppRadius.sheet),
-                    ),
-                    boxShadow: tokens.bottomSheetShadow,
-                  ),
-                  child: state.isLoading
-                      ? _buildLoadingState(isDark)
-                      : _buildSheetContent(
-                          context, scrollController, state, isDark),
-                );
+            child: NotificationListener<DraggableScrollableNotification>(
+              onNotification: (notification) {
+                if (notification.extent > 0.8) {
+                  FocusScope.of(context).unfocus();
+                }
+                return false;
               },
+              child: DraggableScrollableSheet(
+                controller: _draggableController,
+                initialChildSize: 0.48,
+                minChildSize: 0.18,
+                maxChildSize: 0.88,
+                snap: true,
+                snapSizes: const [0.18, 0.48, 0.88],
+                builder: (context, scrollController) {
+                  return Consumer(
+                    builder: (context, ref, child) {
+                      final state = ref.watch(homeViewModelProvider);
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                          boxShadow: tokens.bottomSheetShadow,
+                        ),
+                        child: state.isLoading
+                            ? _buildLoadingState(isDark)
+                            : _buildSheetContent(context, scrollController, state, isDark),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         ],
@@ -399,9 +447,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       createdAt: DateTime.now(),
     );
     
-    await ref.read(rideViewModelProvider.notifier).saveAndConfirmRide(ride);
+    ref.read(rideViewModelProvider.notifier).initializeRide(ride);
     if (context.mounted) {
-      context.push(RoutePaths.rideSummary);
+      context.push('/ride');
     }
   }
 

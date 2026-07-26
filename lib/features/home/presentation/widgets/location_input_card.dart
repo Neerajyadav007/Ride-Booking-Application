@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../../../../core/theme/app_colors.dart';
-import '../../../../../core/theme/app_spacing.dart';
-import '../../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/ride_flow_tokens.dart';
 import '../../../domain/entities/place.dart';
 
 /// Floating card showing pickup + destination inputs (PRD §FR-HOME-002)
@@ -29,13 +30,7 @@ class LocationInputCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: isDark ? AppColors.surfaceDark : AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(AppSpacing.space5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.4 : 0.12),
-            blurRadius: 20,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        boxShadow: Theme.of(context).extension<RideFlowTokens>()!.cardShadow,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

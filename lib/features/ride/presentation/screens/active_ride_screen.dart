@@ -9,6 +9,7 @@ import '../providers/ride_provider.dart';
 import '../widgets/driver_arriving_sheet.dart';
 import '../widgets/driver_assigned_sheet.dart';
 import '../widgets/live_tracking_overlay.dart';
+import '../widgets/otp_verification_sheet.dart';
 import '../widgets/ride_complete_sheet.dart';
 import '../widgets/ride_confirmation_sheet.dart';
 import '../widgets/searching_driver_overlay.dart';
@@ -24,11 +25,11 @@ class ActiveRideScreen extends ConsumerStatefulWidget {
 class _ActiveRideScreenState extends ConsumerState<ActiveRideScreen> {
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(rideViewModelProvider);
+    final currentRide = ref.watch(rideViewModelProvider.select((s) => s.currentRide));
+    final status = ref.watch(rideViewModelProvider.select((s) => s.status));
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final status = state.status;
 
-    if (state.currentRide == null) {
+    if (currentRide == null) {
       return Scaffold(
         backgroundColor: isDark ? AppColors.backgroundDark : AppColors.backgroundLight,
         body: const Center(child: Text('No active ride')),
@@ -52,9 +53,16 @@ class _ActiveRideScreenState extends ConsumerState<ActiveRideScreen> {
         children: [
           // ─── Map Background ──────────────────────────────────────────
           Positioned.fill(
-            child: SimulatedMapWidget(
-              pickup: state.currentRide!.pickup,
-              destination: state.currentRide!.destination,
+            child: Consumer(
+              builder: (context, ref, _) {
+                final etaSeconds = ref.watch(rideViewModelProvider.select((s) => s.remainingEtaSeconds));
+                return SimulatedMapWidget(
+                  pickup: currentRide.pickup,
+                  destination: currentRide.destination,
+                  status: status,
+                  etaSeconds: etaSeconds,
+                );
+              },
             ),
           ),
 
@@ -63,26 +71,34 @@ class _ActiveRideScreenState extends ConsumerState<ActiveRideScreen> {
             Positioned(
               top: MediaQuery.of(context).padding.top + 8,
               left: 16,
-              child: GestureDetector(
-                onTap: () {
-                  if (status == RideStatus.searching) {
-                    ref.read(rideViewModelProvider.notifier).cancelRide();
-                  } else {
-                    context.pop();
-                  }
-                },
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: (isDark ? AppColors.surfaceDark : AppColors.surfaceLight).withOpacity(0.9),
-                    shape: BoxShape.circle,
-                    boxShadow: Theme.of(context).extension<RideFlowTokens>()!.fabShadow,
-                  ),
-                  child: Icon(
-                    Icons.arrow_back_rounded,
-                    color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
-                    size: 20,
+              child: Tooltip(
+                message: status == RideStatus.searching ? 'Cancel Ride' : 'Go Back',
+                child: Semantics(
+                  button: true,
+                  label: status == RideStatus.searching ? 'Cancel Ride' : 'Go Back',
+                  onTapHint: status == RideStatus.searching ? 'Cancel the current ride search' : 'Return to previous screen',
+                  child: GestureDetector(
+                    onTap: () {
+                      if (status == RideStatus.searching) {
+                        ref.read(rideViewModelProvider.notifier).cancelRide();
+                      } else {
+                        context.pop();
+                      }
+                    },
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: (isDark ? AppColors.surfaceDark : AppColors.surfaceLight).withOpacity(0.9),
+                        shape: BoxShape.circle,
+                        boxShadow: Theme.of(context).extension<RideFlowTokens>()!.fabShadow,
+                      ),
+                      child: Icon(
+                        status == RideStatus.searching ? Icons.close_rounded : Icons.arrow_back_rounded,
+                        color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                        size: 20,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -115,6 +131,11 @@ class _ActiveRideScreenState extends ConsumerState<ActiveRideScreen> {
         return const Align(
           alignment: Alignment.bottomCenter,
           child: DriverArrivingSheet(),
+        );
+      case RideStatus.arrived:
+        return const Align(
+          alignment: Alignment.bottomCenter,
+          child: OtpVerificationSheet(),
         );
       case RideStatus.started:
         return const Align(

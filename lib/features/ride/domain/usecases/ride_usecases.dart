@@ -52,3 +52,17 @@ class SaveRideUseCase {
 
   Future<Result<void>> call(Ride ride) => repository.saveRide(ride);
 }
+
+class GetRideHistoryUseCase {
+  final RideRepository repository;
+  const GetRideHistoryUseCase(this.repository);
+
+  Future<Result<List<Ride>>> call() => repository.getRideHistory();
+}
+
+class DeleteRideUseCase {
+  final RideRepository repository;
+  const DeleteRideUseCase(this.repository);
+
+  Future<Result<void>> call(String id) => repository.deleteRide(id);
+}

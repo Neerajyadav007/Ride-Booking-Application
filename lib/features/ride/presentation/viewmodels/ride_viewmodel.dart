@@ -110,18 +110,39 @@ class RideViewModel extends StateNotifier<RideState> {
     final result = await _simulateDriverArriving(state.currentRide!);
     result.fold(
       (arrivingRide) {
-        state = state.copyWith(currentRide: arrivingRide);
+        // ETA for driver to reach pickup
+        final arrivalEtaSeconds = 5; // e.g. 5 seconds for animation
+        state = state.copyWith(
+          currentRide: arrivingRide,
+          remainingEtaSeconds: arrivalEtaSeconds,
+        );
         AppLogger.d('Driver is arriving');
         
-        // After 3 seconds, simulate pickup and start ride
-        Future.delayed(const Duration(seconds: 3), () {
-          startRide();
-        });
+        _startEtaTimer(
+          onComplete: () {
+            state = state.copyWith(
+              currentRide: state.currentRide!.copyWith(status: RideStatus.arrived),
+              remainingEtaSeconds: 0,
+            );
+            AppLogger.d('Driver has arrived at pickup');
+          },
+        );
       },
       (failure) {
         AppLogger.e('Error during driver arriving: ${failure.message}');
       },
     );
+  }
+
+  /// Verifies OTP and starts the ride if correct
+  Future<bool> verifyOtp(String enteredOtp) async {
+    if (state.currentRide?.driver == null) return false;
+    
+    if (state.currentRide!.driver!.otp == enteredOtp) {
+      await startRide();
+      return true;
+    }
+    return false;
   }
 
   /// Start the actual ride
@@ -208,9 +229,8 @@ class RideViewModel extends StateNotifier<RideState> {
     _etaTimer?.cancel();
     _etaTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (state.remainingEtaSeconds > 0) {
-        // Fast forward simulation: subtract 10-20s instead of 1s so demo is fast
-        final decrement = 10 + (DateTime.now().millisecondsSinceEpoch % 10);
-        final newValue = state.remainingEtaSeconds - decrement;
+        // Real-time decrement for smooth animation sync
+        final newValue = state.remainingEtaSeconds - 1;
         state = state.copyWith(remainingEtaSeconds: newValue > 0 ? newValue : 0);
       } else {
         timer.cancel();

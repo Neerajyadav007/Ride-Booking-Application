@@ -10,6 +10,13 @@ import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/ride/presentation/screens/active_ride_screen.dart';
 import '../../features/ride/presentation/screens/payment_success_screen.dart';
 import '../../features/ride/presentation/screens/ride_summary_screen.dart';
+import '../../features/history/presentation/screens/ride_history_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/profile/presentation/screens/edit_profile_screen.dart';
+import '../../features/profile/presentation/screens/statistics_screen.dart';
+import '../../features/profile/presentation/screens/settings_screen.dart';
+import '../../features/profile/presentation/screens/about_screen.dart';
+import '../../features/profile/presentation/screens/privacy_screen.dart';
 import 'route_paths.dart';
 
 /// Riverpod provider for GoRouter instance (Dependency Injection container)
@@ -59,6 +66,34 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RoutePaths.rideSummary,
         builder: (context, state) => const RideSummaryScreen(),
+      ),
+      GoRoute(
+        path: '/history',
+        builder: (context, state) => const RideHistoryScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.profile,
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.editProfile,
+        builder: (context, state) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.statistics,
+        builder: (context, state) => const StatisticsScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.about,
+        builder: (context, state) => const AboutScreen(),
+      ),
+      GoRoute(
+        path: RoutePaths.privacy, // Note: Need to verify if privacy is in route_paths
+        builder: (context, state) => const PrivacyScreen(),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(

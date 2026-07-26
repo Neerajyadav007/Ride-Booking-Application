@@ -1,8 +1,10 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/ride_flow_tokens.dart';
 import '../../../../../core/theme/app_typography.dart';
 import '../../../domain/entities/place.dart';
+import '../../../ride/domain/enums/ride_status.dart';
 
 /// Simulated map widget (PRD §FR-HOME-001)
 /// Renders a styled canvas map with animated current-location pulse,
@@ -10,11 +12,15 @@ import '../../../domain/entities/place.dart';
 class SimulatedMapWidget extends StatefulWidget {
   final Place? pickup;
   final Place? destination;
+  final RideStatus? status;
+  final int? etaSeconds;
 
   const SimulatedMapWidget({
     super.key,
     this.pickup,
     this.destination,
+    this.status,
+    this.etaSeconds,
   });
 
   @override
@@ -28,9 +34,15 @@ class _SimulatedMapWidgetState extends State<SimulatedMapWidget>
 
   late AnimationController _routeController;
   late Animation<double> _routeAnim;
+  
+  late AnimationController _carController;
+  late Animation<double> _carAnim;
 
   // Simulated current-location dot position (relative, 0–1)
   final Offset _currentLocationRel = const Offset(0.5, 0.55);
+  final Offset _pickupLocation = const Offset(0.3, 0.4);
+  final Offset _destLocation = const Offset(0.7, 0.65);
+  final Offset _driverSpawnLocation = const Offset(0.8, 0.2); // Random spawn point
 
   @override
   void initState() {
@@ -45,7 +57,6 @@ class _SimulatedMapWidgetState extends State<SimulatedMapWidget>
       CurvedAnimation(parent: _pulseController, curve: Curves.easeOut),
     );
 
-    // Route draw-in animation
     _routeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
@@ -54,6 +65,12 @@ class _SimulatedMapWidgetState extends State<SimulatedMapWidget>
       parent: _routeController,
       curve: Curves.easeInOut,
     );
+
+    _carController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5), // Default, will be updated by ETA
+    );
+    _carAnim = Tween<double>(begin: 0.0, end: 1.0).animate(_carController);
   }
 
   @override
@@ -61,9 +78,21 @@ class _SimulatedMapWidgetState extends State<SimulatedMapWidget>
     super.didUpdateWidget(oldWidget);
     // Animate route when both pickup and destination are set
     if (widget.pickup != null && widget.destination != null) {
-      _routeController.forward(from: 0.0);
+      if (!_routeController.isCompleted) {
+        _routeController.forward(from: 0.0);
+      }
     } else {
       _routeController.reverse();
+    }
+
+    // Handle car animations based on status
+    if (widget.status != oldWidget.status || widget.etaSeconds != oldWidget.etaSeconds) {
+      if (widget.status == RideStatus.arriving || widget.status == RideStatus.started) {
+        _carController.duration = Duration(seconds: widget.etaSeconds ?? 5);
+        _carController.forward(from: 0.0);
+      } else if (widget.status == RideStatus.completed || widget.status == RideStatus.cancelled) {
+        _carController.stop();
+      }
     }
   }
 
@@ -71,6 +100,7 @@ class _SimulatedMapWidgetState extends State<SimulatedMapWidget>
   void dispose() {
     _pulseController.dispose();
     _routeController.dispose();
+    _carController.dispose();
     super.dispose();
   }
 
@@ -79,7 +109,7 @@ class _SimulatedMapWidgetState extends State<SimulatedMapWidget>
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return AnimatedBuilder(
-      animation: Listenable.merge([_pulseAnim, _routeAnim]),
+      animation: Listenable.merge([_pulseAnim, _routeAnim, _carAnim]),
       builder: (context, _) {
         return Semantics(
           label: widget.pickup != null && widget.destination != null 
@@ -90,9 +120,13 @@ class _SimulatedMapWidgetState extends State<SimulatedMapWidget>
               isDark: isDark,
               pulseValue: _pulseAnim.value,
               routeProgress: _routeAnim.value,
+              carProgress: _carAnim.value,
               currentLocationRel: _currentLocationRel,
-              hasRoute:
-                  widget.pickup != null && widget.destination != null,
+              pickupRel: _pickupLocation,
+              destRel: _destLocation,
+              driverSpawnRel: _driverSpawnLocation,
+              hasRoute: widget.pickup != null && widget.destination != null,
+              status: widget.status,
             ),
           child: Stack(
             children: [
@@ -109,13 +143,7 @@ class _SimulatedMapWidgetState extends State<SimulatedMapWidget>
                             : AppColors.surfaceLight)
                         .withOpacity(0.92),
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.15),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    boxShadow: Theme.of(context).extension<RideFlowTokens>()!.fabShadow,
                   ),
                   child: Icon(Icons.navigation_rounded,
                       size: 18,
@@ -164,15 +192,25 @@ class _MapPainter extends CustomPainter {
   final bool isDark;
   final double pulseValue;
   final double routeProgress;
+  final double carProgress;
   final Offset currentLocationRel;
+  final Offset pickupRel;
+  final Offset destRel;
+  final Offset driverSpawnRel;
   final bool hasRoute;
+  final RideStatus? status;
 
   const _MapPainter({
     required this.isDark,
     required this.pulseValue,
     required this.routeProgress,
+    required this.carProgress,
     required this.currentLocationRel,
+    required this.pickupRel,
+    required this.destRel,
+    required this.driverSpawnRel,
     required this.hasRoute,
+    this.status,
   });
 
   @override
@@ -181,12 +219,15 @@ class _MapPainter extends CustomPainter {
     _drawGrid(canvas, size);
     _drawRoads(canvas, size);
     _drawBlocks(canvas, size);
-    if (hasRoute) _drawRoute(canvas, size);
-    _drawCurrentLocation(canvas, size);
     if (hasRoute) {
-      _drawPin(canvas, size, const Offset(0.3, 0.4), AppColors.accent, isPickup: true);
-      _drawPin(canvas, size, const Offset(0.7, 0.65), AppColors.error, isPickup: false);
+      _drawRoute(canvas, size);
+      _drawPin(canvas, size, pickupRel, AppColors.accent, isPickup: true);
+      _drawPin(canvas, size, destRel, AppColors.error, isPickup: false);
+    } else {
+      _drawCurrentLocation(canvas, size);
     }
+    
+    _drawAnimatedCar(canvas, size);
   }
 
   void _drawBackground(Canvas canvas, Size size) {
@@ -252,8 +293,8 @@ class _MapPainter extends CustomPainter {
   }
 
   void _drawRoute(Canvas canvas, Size size) {
-    final start = Offset(size.width * 0.3, size.height * 0.4);
-    final end = Offset(size.width * 0.7, size.height * 0.65);
+    final start = Offset(size.width * pickupRel.dx, size.height * pickupRel.dy);
+    final end = Offset(size.width * destRel.dx, size.height * destRel.dy);
 
     // Shadow
     final shadowPaint = Paint()
@@ -342,13 +383,61 @@ class _MapPainter extends CustomPainter {
     // Inner dot
     final dotPaint = Paint()..color = Colors.white;
     canvas.drawCircle(pos - Offset(0, pinHeight * 0.4), 3.5, dotPaint);
+  void _drawAnimatedCar(Canvas canvas, Size size) {
+    if (status == null || status == RideStatus.confirming || status == RideStatus.searching) return;
+
+    Offset startPoint;
+    Offset endPoint;
+    
+    if (status == RideStatus.arriving || status == RideStatus.arrived) {
+      startPoint = Offset(size.width * driverSpawnRel.dx, size.height * driverSpawnRel.dy);
+      endPoint = Offset(size.width * pickupRel.dx, size.height * pickupRel.dy);
+    } else {
+      startPoint = Offset(size.width * pickupRel.dx, size.height * pickupRel.dy);
+      endPoint = Offset(size.width * destRel.dx, size.height * destRel.dy);
+    }
+
+    final path = Path();
+    path.moveTo(startPoint.dx, startPoint.dy);
+    final mid = Offset((startPoint.dx + endPoint.dx) / 2, startPoint.dy);
+    path.quadraticBezierTo(mid.dx, mid.dy, endPoint.dx, endPoint.dy);
+
+    final metrics = path.computeMetrics().first;
+    // If arrived or completed, car is at the end of the curve
+    final progress = (status == RideStatus.arrived || status == RideStatus.completed) ? 1.0 : carProgress;
+    
+    final tangent = metrics.getTangentForOffset(metrics.length * progress);
+    if (tangent == null) return;
+    
+    final pos = tangent.position;
+    final angle = tangent.angle;
+
+    canvas.save();
+    canvas.translate(pos.dx, pos.dy);
+    canvas.rotate(angle + pi / 2); // Rotate car to face movement direction
+    
+    // Draw simple car
+    final paint = Paint()..color = isDark ? Colors.white : Colors.black;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(-8, -14, 16, 28), const Radius.circular(4)),
+      paint,
+    );
+    // Windshield
+    final windowPaint = Paint()..color = isDark ? Colors.black : Colors.white;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(-6, -8, 12, 6), const Radius.circular(2)),
+      windowPaint,
+    );
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _MapPainter oldDelegate) {
     return oldDelegate.pulseValue != pulseValue ||
         oldDelegate.routeProgress != routeProgress ||
+        oldDelegate.carProgress != carProgress ||
         oldDelegate.isDark != isDark ||
-        oldDelegate.hasRoute != hasRoute;
+        oldDelegate.hasRoute != hasRoute ||
+        oldDelegate.status != status;
   }
 }

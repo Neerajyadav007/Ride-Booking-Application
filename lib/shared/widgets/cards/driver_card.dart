@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../core/theme/ride_flow_tokens.dart';
 
 /// Reusable DriverCard Widget adhering to design.md §10 Card System
@@ -186,30 +187,20 @@ class DriverCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
+                child: AppButton(
+                  text: 'Call',
+                  variant: AppButtonVariant.outlined,
+                  icon: Icons.call,
                   onPressed: onCall,
-                  icon: const Icon(Icons.call, size: 18),
-                  label: const Text('Call'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                    ),
-                  ),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: OutlinedButton.icon(
+                child: AppButton(
+                  text: 'Message',
+                  variant: AppButtonVariant.outlined,
+                  icon: Icons.message,
                   onPressed: onMessage,
-                  icon: const Icon(Icons.message, size: 18),
-                  label: const Text('Message'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.button),
-                    ),
-                  ),
                 ),
               ),
             ],
@@ -217,15 +208,10 @@ class DriverCard extends StatelessWidget {
 
           if (onCancel != null) ...[
             const SizedBox(height: 8),
-            TextButton(
+            AppButton(
+              text: 'Cancel Ride',
+              variant: AppButtonVariant.text,
               onPressed: onCancel,
-              child: Text(
-                'Cancel Ride',
-                style: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.error,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
             ),
           ],
         ],

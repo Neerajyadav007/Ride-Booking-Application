@@ -4,12 +4,14 @@ import '../../data/datasources/ride_local_data_source.dart';
 import '../../data/datasources/ride_simulation_data_source.dart';
 import '../../domain/simulation/simulation_config.dart';
 import '../../domain/simulation/simulation_engine.dart';
+import '../../domain/entities/ride.dart';
 import '../../data/models/ride_dto.dart';
 import '../../data/repositories/ride_repository_impl.dart';
 import '../../domain/repositories/ride_repository.dart';
 import '../../domain/usecases/ride_usecases.dart';
 import '../viewmodels/ride_state.dart';
 import '../viewmodels/ride_viewmodel.dart';
+import '../../history/presentation/viewmodels/ride_history_viewmodel.dart';
 
 // ─── Data Source Provider ────────────────────────────────────────────────────
 
@@ -63,7 +65,22 @@ final saveRideUseCaseProvider = Provider<SaveRideUseCase>((ref) {
   return SaveRideUseCase(ref.watch(rideRepositoryProvider));
 });
 
+final getRideHistoryUseCaseProvider = Provider<GetRideHistoryUseCase>((ref) {
+  return GetRideHistoryUseCase(ref.watch(rideRepositoryProvider));
+});
+
+final deleteRideUseCaseProvider = Provider<DeleteRideUseCase>((ref) {
+  return DeleteRideUseCase(ref.watch(rideRepositoryProvider));
+});
+
 // ─── ViewModel Provider ──────────────────────────────────────────────────────
+
+final rideHistoryViewModelProvider = StateNotifierProvider<RideHistoryViewModel, RideHistoryState>((ref) {
+  return RideHistoryViewModel(
+    getRideHistory: ref.watch(getRideHistoryUseCaseProvider),
+    deleteRide: ref.watch(deleteRideUseCaseProvider),
+  );
+});
 
 final rideViewModelProvider = StateNotifierProvider<RideViewModel, RideState>((ref) {
   return RideViewModel(

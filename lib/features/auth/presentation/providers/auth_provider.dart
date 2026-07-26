@@ -46,6 +46,11 @@ final logoutUseCaseProvider = Provider<LogoutUseCase>((ref) {
   return LogoutUseCase(repository);
 });
 
+final updateUserUseCaseProvider = Provider<UpdateUserUseCase>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
+  return UpdateUserUseCase(repository);
+});
+
 // 2. AuthStateNotifier to manage the logged-in UserEntity
 class AuthNotifier extends StateNotifier<UserEntity?> {
   final GetCurrentUserUseCase _getCurrentUserUseCase;
@@ -53,6 +58,7 @@ class AuthNotifier extends StateNotifier<UserEntity?> {
   final LoginUseCase _loginUseCase;
   final VerifyOtpUseCase _verifyOtpUseCase;
   final SignupUseCase _signupUseCase;
+  final UpdateUserUseCase _updateUserUseCase;
 
   AuthNotifier({
     required GetCurrentUserUseCase getCurrentUserUseCase,
@@ -60,11 +66,13 @@ class AuthNotifier extends StateNotifier<UserEntity?> {
     required LoginUseCase loginUseCase,
     required VerifyOtpUseCase verifyOtpUseCase,
     required SignupUseCase signupUseCase,
+    required UpdateUserUseCase updateUserUseCase,
   })  : _getCurrentUserUseCase = getCurrentUserUseCase,
         _logoutUseCase = logoutUseCase,
         _loginUseCase = loginUseCase,
         _verifyOtpUseCase = verifyOtpUseCase,
         _signupUseCase = signupUseCase,
+        _updateUserUseCase = updateUserUseCase,
         super(null) {
     loadSession();
   }
@@ -103,6 +111,15 @@ class AuthNotifier extends StateNotifier<UserEntity?> {
     await _logoutUseCase();
     state = null;
   }
+
+  Future<Result<UserEntity>> updateUser({required String name, String? email}) async {
+    final result = await _updateUserUseCase(name: name, email: email);
+    result.fold(
+      (user) => state = user,
+      (failure) {},
+    );
+    return result;
+  }
 }
 
 /// Global provider for authentication state containing the active UserEntity
@@ -113,5 +130,6 @@ final authProvider = StateNotifierProvider<AuthNotifier, UserEntity?>((ref) {
     loginUseCase: ref.watch(loginUseCaseProvider),
     verifyOtpUseCase: ref.watch(verifyOtpUseCaseProvider),
     signupUseCase: ref.watch(signupUseCaseProvider),
+    updateUserUseCase: ref.watch(updateUserUseCaseProvider),
   );
 });

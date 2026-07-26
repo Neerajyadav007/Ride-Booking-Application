@@ -208,12 +208,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                           color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
                         ),
                       )
-                    : TextButton(
+                    : AppButton(
+                        text: 'Resend OTP',
+                        variant: AppButtonVariant.text,
+                        isFullWidth: false,
                         onPressed: _startTimer,
-                        child: const Text(
-                          'Resend OTP',
-                          style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.bold),
-                        ),
                       ),
               ),
 

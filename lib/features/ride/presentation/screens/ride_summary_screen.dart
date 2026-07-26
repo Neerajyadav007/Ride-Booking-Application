@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../../core/routing/route_paths.dart';
+import '../../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_spacing.dart';
 import '../../../../../core/theme/app_typography.dart';
@@ -78,22 +79,11 @@ class RideSummaryScreen extends ConsumerWidget {
               const Spacer(),
               
               // Done Button
-              ElevatedButton(
+              AppButton(
+                text: 'Back to Home',
                 onPressed: () {
                   context.go(RoutePaths.home);
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.space4),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  'Back to Home',
-                  style: AppTypography.button.copyWith(fontWeight: FontWeight.w700),
-                ),
               ),
             ],
           ),

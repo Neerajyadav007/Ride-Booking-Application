@@ -55,3 +55,13 @@ class LogoutUseCase {
     return repository.logout();
   }
 }
+
+/// Use case to update user profile
+class UpdateUserUseCase {
+  final AuthRepository repository;
+  const UpdateUserUseCase(this.repository);
+
+  Future<Result<UserEntity>> call({required String name, String? email}) {
+    return repository.updateUser(name: name, email: email);
+  }
+}

@@ -60,9 +60,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         automaticallyImplyLeading: false,
         actions: [
           if (_currentIndex < _slides.length - 1)
-            TextButton(
+            AppButton(
+              text: 'Skip',
+              variant: AppButtonVariant.text,
+              isFullWidth: false,
               onPressed: _onComplete,
-              child: const Text('Skip', style: TextStyle(color: AppColors.primaryDark)),
             ),
         ],
       ),

@@ -25,6 +25,7 @@ abstract class RoutePaths {
   static const String settings = '/settings';
   static const String about = '/about';
   static const String notifications = '/notifications';
+  static const String privacy = '/privacy';
   static const String statistics = '/statistics';
   static const String rideSummary = '/ride-summary';
 }

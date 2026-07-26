@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../shared/widgets/buttons/app_button.dart';
 import '../../../../core/theme/ride_flow_tokens.dart';
 import '../providers/ride_provider.dart';
 
@@ -180,34 +181,20 @@ class DriverAssignedSheet extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
+                child: AppButton(
+                  text: 'Cancel',
+                  variant: AppButtonVariant.outlined,
                   onPressed: () {
                     ref.read(rideViewModelProvider.notifier).cancelRide();
                   },
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                    side: BorderSide(color: isDark ? AppColors.borderDark : AppColors.borderLight),
-                  ),
-                  child: Text(
-                    'Cancel',
-                    style: AppTypography.button.copyWith(
-                      color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
-                    ),
-                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.space3),
               Expanded(
-                child: ElevatedButton(
+                child: AppButton(
+                  text: 'Call',
+                  variant: AppButtonVariant.primary,
                   onPressed: () {}, // Simulated call
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: AppColors.onPrimary,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                  ),
-                  child: const Text('Call'),
                 ),
               ),
             ],

@@ -108,4 +108,30 @@ class AuthRepositoryImpl extends BaseRepository implements AuthRepository {
       await _localDataSource.deleteSession();
     });
   }
+
+  @override
+  Future<Result<UserEntity>> updateUser({required String name, String? email}) {
+    return executeSafe(() async {
+      final userId = await _localDataSource.getSession();
+      if (userId == null) {
+        throw const DatabaseException('No active session.');
+      }
+
+      final userDto = await _localDataSource.getUser(userId);
+      if (userDto == null) {
+        throw const DatabaseException('User not found.');
+      }
+
+      final updatedDto = UserDto(
+        id: userDto.id,
+        name: name,
+        phone: userDto.phone,
+        email: email ?? userDto.email,
+        createdAt: userDto.createdAt,
+      );
+
+      await _localDataSource.saveUser(updatedDto);
+      return updatedDto.toEntity();
+    });
+  }
 }
